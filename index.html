@@ -189,7 +189,7 @@ hr{border:none;border-top:1px solid var(--bd);}
             <input class="extra-inp" id="inpPais" placeholder="Ex: Brasil, Itália, Alemanha..." maxlength="30">
             <button class="extra-btn" onclick="addBandeira()">Adicionar</button>
           </div>
-          <div class="drag-hint">Arraste para posicionar no quadro</div>
+          <div class="drag-hint">⏳ Geração via IA — aguarde alguns segundos</div>
         </div>
 
         <!-- Nome do piloto -->
@@ -256,251 +256,29 @@ const BANDEIRA_MODELO = 'data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYS
 let pilotColor = '#FFFFFF';
 let extraItems = [];
 
-// Mapa de países para códigos emoji de bandeira
-const PAISES = {
-  'brasil': '🇧🇷', 'brazil': '🇧🇷',
-  'alemanha': '🇩🇪', 'germany': '🇩🇪',
-  'italia': '🇮🇹', 'itália': '🇮🇹', 'italy': '🇮🇹',
-  'reino unido': '🇬🇧', 'uk': '🇬🇧', 'inglaterra': '🇬🇧',
-  'franca': '🇫🇷', 'frança': '🇫🇷', 'france': '🇫🇷',
-  'espanha': '🇪🇸', 'spain': '🇪🇸',
-  'holanda': '🇳🇱', 'netherlands': '🇳🇱', 'países baixos': '🇳🇱',
-  'australia': '🇦🇺', 'austrália': '🇦🇺',
-  'canada': '🇨🇦', 'canadá': '🇨🇦',
-  'mexico': '🇲🇽', 'méxico': '🇲🇽',
-  'japao': '🇯🇵', 'japão': '🇯🇵', 'japan': '🇯🇵',
-  'china': '🇨🇳',
-  'eua': '🇺🇸', 'usa': '🇺🇸', 'estados unidos': '🇺🇸',
-  'austria': '🇦🇹', 'áustria': '🇦🇹',
-  'belgica': '🇧🇪', 'bélgica': '🇧🇪', 'belgium': '🇧🇪',
-  'suica': '🇨🇭', 'suíça': '🇨🇭', 'switzerland': '🇨🇭',
-  'finlandia': '🇫🇮', 'finlândia': '🇫🇮',
-  'dinamarca': '🇩🇰', 'denmark': '🇩🇰',
-  'suecia': '🇸🇪', 'suécia': '🇸🇪', 'sweden': '🇸🇪',
-  'noruega': '🇳🇴', 'norway': '🇳🇴',
-  'argentina': '🇦🇷',
-  'portugal': '🇵🇹',
-  'monaco': '🇲🇨', 'mônaco': '🇲🇨',
-  'russia': '🇷🇺', 'rússia': '🇷🇺',
-  'china': '🇨🇳',
-  'tailandia': '🇹🇭', 'tailândia': '🇹🇭',
+// Banco de bandeiras SVG premium
+const BANDEIRAS = {
+  'brasil': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgMjAwIj4KPGRlZnM+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJjaHJvbWUiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMCUiIHkyPSIxMDAlIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmMGYwZjAiLz4KICAgIDxzdG9wIG9mZnNldD0iMjUlIiBzdHlsZT0ic3RvcC1jb2xvcjojYzhjOGM4Ii8+CiAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZiIvPgogICAgPHN0b3Agb2Zmc2V0PSI3NSUiIHN0eWxlPSJzdG9wLWNvbG9yOiNhMGEwYTAiLz4KICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2QwZDBkMCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGluZSIgeDE9IjAlIiB5MT0iMCUiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZjtzdG9wLW9wYWNpdHk6MC4zNSIvPgogICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmZmZmZmY7c3RvcC1vcGFjaXR5OjAuMDUiLz4KICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZjtzdG9wLW9wYWNpdHk6MCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJ2ZXJkZSIgeDE9IjAlIiB5MT0iMCUiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzJkOWU0ZiIvPgogICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMWE2ZTMzIi8+CiAgPC9saW5lYXJHcmFkaWVudD4KICA8bGluZWFyR3JhZGllbnQgaWQ9ImFtYXJlbG8iIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMCUiIHkyPSIxMDAlIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmZmUwMzMiLz4KICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2YwYzAwMCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJhenVsIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjAlIiB5Mj0iMTAwJSI+CiAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMjI1NWFhIi8+CiAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMwZjJkNmIiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxjbGlwUGF0aCBpZD0iY2xpcCI+CiAgICA8cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMjgyIiBoZWlnaHQ9IjE4MiIgcng9IjE4Ii8+CiAgPC9jbGlwUGF0aD4KPC9kZWZzPgo8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iMjk0IiBoZWlnaHQ9IjE5NCIgcng9IjIyIiBmaWxsPSJ1cmwoI2Nocm9tZSkiIHN0cm9rZT0iIzg4OCIgc3Ryb2tlLXdpZHRoPSIwLjUiLz4KPHJlY3QgeD0iOSIgeT0iOSIgd2lkdGg9IjI4MiIgaGVpZ2h0PSIxODIiIHJ4PSIxOCIgZmlsbD0idXJsKCN2ZXJkZSkiIGNsaXAtcGF0aD0idXJsKCNjbGlwKSIvPgo8cG9seWdvbiBwb2ludHM9IjE1MCwyNSAyNzIsMTAwIDE1MCwxNzUgMjgsMTAwIiBmaWxsPSJ1cmwoI2FtYXJlbG8pIiBjbGlwLXBhdGg9InVybCgjY2xpcCkiLz4KPGNpcmNsZSBjeD0iMTUwIiBjeT0iMTAwIiByPSI0OCIgZmlsbD0idXJsKCNhenVsKSIgY2xpcC1wYXRoPSJ1cmwoI2NsaXApIi8+CjxyZWN0IHg9IjkwIiB5PSI5MyIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxNCIgcng9IjIiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuOTIiIGNsaXAtcGF0aD0idXJsKCNjbGlwKSIvPgo8dGV4dCB4PSIxNTAiIHk9IjEwNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjcuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzAwMzM5OSIgbGV0dGVyLXNwYWNpbmc9IjEiIGNsaXAtcGF0aD0idXJsKCNjbGlwKSI+T1JERU0gRSBQUk9HUkVTU088L3RleHQ+CjxjaXJjbGUgY3g9IjEzMSIgY3k9Ijg3IiByPSIyLjIiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTQxIiBjeT0iODEiIHI9IjEuOCIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPgo8Y2lyY2xlIGN4PSIxNTMiIGN5PSI4MyIgcj0iMi4yIiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC45Ii8+CjxjaXJjbGUgY3g9IjE2MyIgY3k9Ijg5IiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTM0IiBjeT0iMTEyIiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTQ1IiBjeT0iMTE3IiByPSIyLjIiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTU4IiBjeT0iMTEzIiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTY3IiBjeT0iMTAzIiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTI1IiBjeT0iOTkiIHI9IjEuNiIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPgo8cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMjgyIiBoZWlnaHQ9IjE4MiIgcng9IjE4IiBmaWxsPSJ1cmwoI3NoaW5lKSIgY2xpcC1wYXRoPSJ1cmwoI2NsaXApIi8+Cjwvc3ZnPg==',
+  'brazil': 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgMjAwIj4KPGRlZnM+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJjaHJvbWUiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMCUiIHkyPSIxMDAlIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmMGYwZjAiLz4KICAgIDxzdG9wIG9mZnNldD0iMjUlIiBzdHlsZT0ic3RvcC1jb2xvcjojYzhjOGM4Ii8+CiAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZiIvPgogICAgPHN0b3Agb2Zmc2V0PSI3NSUiIHN0eWxlPSJzdG9wLWNvbG9yOiNhMGEwYTAiLz4KICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2QwZDBkMCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJzaGluZSIgeDE9IjAlIiB5MT0iMCUiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZjtzdG9wLW9wYWNpdHk6MC4zNSIvPgogICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmZmZmZmY7c3RvcC1vcGFjaXR5OjAuMDUiLz4KICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZjtzdG9wLW9wYWNpdHk6MCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJ2ZXJkZSIgeDE9IjAlIiB5MT0iMCUiIHgyPSIwJSIgeTI9IjEwMCUiPgogICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6IzJkOWU0ZiIvPgogICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMWE2ZTMzIi8+CiAgPC9saW5lYXJHcmFkaWVudD4KICA8bGluZWFyR3JhZGllbnQgaWQ9ImFtYXJlbG8iIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMCUiIHkyPSIxMDAlIj4KICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmZmUwMzMiLz4KICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2YwYzAwMCIvPgogIDwvbGluZWFyR3JhZGllbnQ+CiAgPGxpbmVhckdyYWRpZW50IGlkPSJhenVsIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjAlIiB5Mj0iMTAwJSI+CiAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojMjI1NWFhIi8+CiAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiMwZjJkNmIiLz4KICA8L2xpbmVhckdyYWRpZW50PgogIDxjbGlwUGF0aCBpZD0iY2xpcCI+CiAgICA8cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMjgyIiBoZWlnaHQ9IjE4MiIgcng9IjE4Ii8+CiAgPC9jbGlwUGF0aD4KPC9kZWZzPgo8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iMjk0IiBoZWlnaHQ9IjE5NCIgcng9IjIyIiBmaWxsPSJ1cmwoI2Nocm9tZSkiIHN0cm9rZT0iIzg4OCIgc3Ryb2tlLXdpZHRoPSIwLjUiLz4KPHJlY3QgeD0iOSIgeT0iOSIgd2lkdGg9IjI4MiIgaGVpZ2h0PSIxODIiIHJ4PSIxOCIgZmlsbD0idXJsKCN2ZXJkZSkiIGNsaXAtcGF0aD0idXJsKCNjbGlwKSIvPgo8cG9seWdvbiBwb2ludHM9IjE1MCwyNSAyNzIsMTAwIDE1MCwxNzUgMjgsMTAwIiBmaWxsPSJ1cmwoI2FtYXJlbG8pIiBjbGlwLXBhdGg9InVybCgjY2xpcCkiLz4KPGNpcmNsZSBjeD0iMTUwIiBjeT0iMTAwIiByPSI0OCIgZmlsbD0idXJsKCNhenVsKSIgY2xpcC1wYXRoPSJ1cmwoI2NsaXApIi8+CjxyZWN0IHg9IjkwIiB5PSI5MyIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxNCIgcng9IjIiIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuOTIiIGNsaXAtcGF0aD0idXJsKCNjbGlwKSIvPgo8dGV4dCB4PSIxNTAiIHk9IjEwNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjcuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzAwMzM5OSIgbGV0dGVyLXNwYWNpbmc9IjEiIGNsaXAtcGF0aD0idXJsKCNjbGlwKSI+T1JERU0gRSBQUk9HUkVTU088L3RleHQ+CjxjaXJjbGUgY3g9IjEzMSIgY3k9Ijg3IiByPSIyLjIiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTQxIiBjeT0iODEiIHI9IjEuOCIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPgo8Y2lyY2xlIGN4PSIxNTMiIGN5PSI4MyIgcj0iMi4yIiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC45Ii8+CjxjaXJjbGUgY3g9IjE2MyIgY3k9Ijg5IiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTM0IiBjeT0iMTEyIiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTQ1IiBjeT0iMTE3IiByPSIyLjIiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTU4IiBjeT0iMTEzIiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTY3IiBjeT0iMTAzIiByPSIxLjgiIGZpbGw9IndoaXRlIiBvcGFjaXR5PSIwLjkiLz4KPGNpcmNsZSBjeD0iMTI1IiBjeT0iOTkiIHI9IjEuNiIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuOSIvPgo8cmVjdCB4PSI5IiB5PSI5IiB3aWR0aD0iMjgyIiBoZWlnaHQ9IjE4MiIgcng9IjE4IiBmaWxsPSJ1cmwoI3NoaW5lKSIgY2xpcC1wYXRoPSJ1cmwoI2NsaXApIi8+Cjwvc3ZnPg==',
 };
 
-// Gerar bandeira via Canvas no estilo da imagem modelo
-function gerarBandeira(pais) {
-  const key = pais.toLowerCase().trim();
-  const emoji = PAISES[key];
-  if (!emoji) return null;
+// Países disponíveis para sugestão
+const PAISES_DISPONIVEIS = ['Brasil'];
 
-  const cv = document.createElement('canvas');
-  cv.width = 120; cv.height = 78;
-  const ctx = cv.getContext('2d');
-
-  // Fundo escuro arredondado (estilo 3D premium)
-  ctx.fillStyle = '#1a1a1a';
-  roundRect(ctx, 0, 0, 120, 78, 8);
-  ctx.fill();
-
-  // Emoji da bandeira grande centralizado
-  ctx.font = '52px serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(emoji, 60, 41);
-
-  // Borda metálica sutil
-  ctx.strokeStyle = 'rgba(192,192,192,0.5)';
-  ctx.lineWidth = 2;
-  roundRect(ctx, 1, 1, 118, 76, 7);
-  ctx.stroke();
-
-  // Brilho superior
-  const grad = ctx.createLinearGradient(0, 0, 0, 35);
-  grad.addColorStop(0, 'rgba(255,255,255,0.15)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = grad;
-  roundRect(ctx, 2, 2, 116, 35, 6);
-  ctx.fill();
-
-  return cv.toDataURL('image/png');
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-// Gerar número de corrida via Canvas — estilo círculo escuro + número branco
-function gerarNumero(num) {
-  const cv = document.createElement('canvas');
-  cv.width = 90; cv.height = 90;
-  const ctx = cv.getContext('2d');
-
-  // Círculo escuro
-  ctx.fillStyle = '#222222';
-  ctx.beginPath();
-  ctx.arc(45, 45, 44, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Borda sutil
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(45, 45, 43, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Número em branco, bold italic, fonte de corrida
-  const fontSize = num.length > 1 ? 38 : 46;
-  ctx.font = `italic bold ${fontSize}px 'Arial Black', Arial`;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  // Leve inclinação para dar sensação de velocidade
-  ctx.save();
-  ctx.translate(45, 47);
-  ctx.rotate(-0.05);
-  ctx.fillText(num, 0, 0);
-  ctx.restore();
-
-  return cv.toDataURL('image/png');
-}
-
-// Adicionar elemento arrastável ao quadro
-function addRelevo(dataUrl, label, w, h) {
-  const wrap = document.getElementById('relExtras');
-  const quadro = document.querySelector('.quadro');
-  const qRect = quadro.getBoundingClientRect();
-
-  const div = document.createElement('div');
-  div.className = 'rel-item';
-  div.style.cssText = `left:20%;top:20%;`;
-
-  const img = document.createElement('img');
-  img.src = dataUrl;
-  img.style.width = w + 'px';
-  img.title = label;
-  div.appendChild(img);
-
-  // Drag & drop
-  let isDragging = false, startX, startY, startL, startT;
-
-  div.addEventListener('mousedown', (e) => {
-    isDragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    startL = parseFloat(div.style.left) / 100 * wrap.offsetWidth;
-    startT = parseFloat(div.style.top) / 100 * wrap.offsetHeight;
-    div.style.opacity = '0.85';
-    e.preventDefault();
-  });
-
-  document.addEventListener('mousemove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    const newL = Math.max(0, Math.min(startL + dx, wrap.offsetWidth - img.offsetWidth));
-    const newT = Math.max(0, Math.min(startT + dy, wrap.offsetHeight - img.offsetHeight));
-    div.style.left = (newL / wrap.offsetWidth * 100) + '%';
-    div.style.top  = (newT / wrap.offsetHeight * 100) + '%';
-  });
-
-  document.addEventListener('mouseup', () => {
-    if (isDragging) { isDragging = false; div.style.opacity = '1'; }
-  });
-
-  // Touch
-  div.addEventListener('touchstart', (e) => {
-    const t = e.touches[0];
-    startX = t.clientX; startY = t.clientY;
-    startL = parseFloat(div.style.left) / 100 * wrap.offsetWidth;
-    startT = parseFloat(div.style.top) / 100 * wrap.offsetHeight;
-    isDragging = true; e.preventDefault();
-  }, {passive:false});
-
-  div.addEventListener('touchmove', (e) => {
-    if (!isDragging) return;
-    const t = e.touches[0];
-    const dx = t.clientX - startX, dy = t.clientY - startY;
-    const newL = Math.max(0, Math.min(startL + dx, wrap.offsetWidth - img.offsetWidth));
-    const newT = Math.max(0, Math.min(startT + dy, wrap.offsetHeight - img.offsetHeight));
-    div.style.left = (newL / wrap.offsetWidth * 100) + '%';
-    div.style.top  = (newT / wrap.offsetHeight * 100) + '%';
-    e.preventDefault();
-  }, {passive:false});
-
-  div.addEventListener('touchend', () => { isDragging = false; });
-
-  wrap.appendChild(div);
-  extraItems.push(div);
-}
-
-function addBandeira() {
+async function addBandeira() {
   const pais = document.getElementById('inpPais').value.trim();
   if (!pais) return;
-  const img = gerarBandeira(pais);
-  if (!img) {
-    alert('País não encontrado. Tente: Brasil, Itália, Alemanha, França...');
+
+  const key = pais.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const imgUrl = BANDEIRAS[key] || BANDEIRAS[pais.toLowerCase()];
+
+  if (!imgUrl) {
+    alert('Bandeira não disponível ainda.\nPaíses disponíveis: ' + PAISES_DISPONIVEIS.join(', '));
     return;
   }
-  addRelevo(img, pais, 90, 58);
+
+  addRelevo(imgUrl, pais, 110, 73);
   document.getElementById('inpPais').value = '';
-}
-
-function addPiloto() {
-  const nome = document.getElementById('inpPiloto').value.trim().toUpperCase();
-  if (!nome) return;
-
-  const cv = document.createElement('canvas');
-  cv.width = 300; cv.height = 60;
-  const ctx = cv.getContext('2d');
-  ctx.clearRect(0, 0, 300, 60);
-
-  // Usar fonte Designer via @font-face
-  ctx.font = "bold 36px 'Designer', 'Arial Black', sans-serif";
-  ctx.fillStyle = pilotColor;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-
-  // Sombra de relevo
-  ctx.shadowColor = 'rgba(0,0,0,0.5)';
-  ctx.shadowOffsetX = 1;
-  ctx.shadowOffsetY = 2;
-  ctx.shadowBlur = 2;
-
-  ctx.fillText(nome, 4, 32);
-
-  // Crop ao texto real
-  const tw = ctx.measureText(nome).width;
-  const cropped = document.createElement('canvas');
-  cropped.width = Math.min(tw + 8, 294);
-  cropped.height = 60;
-  const cctx = cropped.getContext('2d');
-  cctx.drawImage(cv, 0, 0);
-
-  addRelevo(cropped.toDataURL('image/png'), nome, Math.min(tw + 8, 180), 40);
-  document.getElementById('inpPiloto').value = '';
-}
-
-function addNumero() {
-  const num = document.getElementById('inpNumero').value.trim();
-  if (!num || isNaN(num)) return;
-  const img = gerarNumero(num);
-  addRelevo(img, 'Nº' + num, 70, 70);
-  document.getElementById('inpNumero').value = '';
-}
-
-function setPilotColor(el, color) {
-  document.querySelectorAll('.pc').forEach(x => x.classList.remove('on'));
-  el.classList.add('on');
-  pilotColor = color;
 }
 
 function clearExtras() {
